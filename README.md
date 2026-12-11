@@ -1,6 +1,6 @@
 # WikiSARD — example page generator
 
-Working example for [papers/01_WikiSARD.md](../papers/01_WikiSARD.md). One script runs steps 3–9 of the guide on one article and writes one page with full ground truth:
+Working example for the [WikiSARD guide](https://serrysibaee.github.io/team-guides/?p=papers/01_WikiSARD). One script runs steps 3–9 of the guide on one article and writes one page with full ground truth:
 
 ```
 article → table (cells verified) → bar chart + data → HTML (Jinja2) → PDF (Chromium) → PNG 300 DPI
