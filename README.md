@@ -9,6 +9,7 @@ article → table (cells verified) → chart + data → HTML (Jinja2) → PDF (C
 
 **Team:** start with [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md) (setup, who does what, step-by-step tasks with code).
 **All the things we can vary:** [docs/VARIATIONS.md](docs/VARIATIONS.md).
+**Rendering engines (HTML now; SVG charts and LaTeX next):** [docs/VARIATIONS.md §11](docs/VARIATIONS.md#11-rendering-engines-html-svg-latex).
 
 ## Quick start
 

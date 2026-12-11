@@ -5,8 +5,10 @@ Table styles are CSS classes in templates/page.html.j2 (.t-grid, .t-zebra, ...);
 the HTML stored in page.json stays plain (no classes), which is what TEDS compares.
 """
 
+import math
 import re
 import warnings
+from html import escape
 from pathlib import Path
 
 import arabic_reshaper
@@ -114,3 +116,49 @@ def make_chart(table, style: dict, font_file: Path, bg: str, out_png: Path):
         plt.close(fig)
     missing = sorted({str(w.message) for w in log if "missing from font" in str(w.message)})
     return {"chart_type": kind, "data": data, "missing_glyph_warnings": missing}
+
+
+# ---- SVG charts (task P3.5) -----------------------------------------------------------
+# Tested starter, NOT connected to the pipeline yet. Drawn by the browser: Arabic is shaped
+# correctly, and every bar and every text (data-role="x_tick", "value_label", ...) gets a
+# measured box. See docs/TEAM_PLAN.md, task P3.5, for how to connect it.
+def nice_step(x: float) -> int:
+    """A round tick step near x: 54 → 50, 7 → 5, 230 → 200."""
+    p = 10 ** int(math.log10(x))
+    m = x / p
+    return max(1, int((1 if m < 2 else 2 if m < 5 else 5) * p))
+
+
+def svg_bar_chart(data: dict, num, color="#3b6ea5", w=420, h=280, rtl=False) -> str:
+    """Bar chart as inline SVG. Every mark and text has data-role, so the browser measures its box.
+    data = {"x": [...], "y": [...], "x_label": ..., "y_label": ...};  num(v) writes v in page digits.
+    rtl=True: first category on the right, y axis on the right."""
+    side, other = 50, 15                                   # room for the y axis / the other side
+    left, right = (other, side) if rtl else (side, other)
+    top, bottom = 20, 55
+    pw, ph = w - left - right, h - top - bottom
+    ymax, n = max(data["y"]) * 1.15, len(data["x"])
+    slot = pw / n
+    sy = lambda v: top + ph - v / ymax * ph               # value → y pixel  # noqa: E731
+    ax_x = left + pw if rtl else left                      # where the y axis is
+    tick_x, anchor = (ax_x + 6, "start") if rtl else (ax_x - 6, "end")
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="100%" class="chart">',
+           f'<line x1="{left}" y1="{top + ph}" x2="{left + pw}" y2="{top + ph}" stroke="#333"/>']
+    for t in range(0, int(ymax) + 1, nice_step(ymax / 4)):
+        out.append(f'<text data-role="y_tick" x="{tick_x}" y="{sy(t) + 4:.1f}" text-anchor="{anchor}" '
+                   f'font-size="11">{num(t)}</text>')
+    for i, (x, y) in enumerate(zip(data["x"], data["y"])):
+        cx = left + slot * ((n - 1 - i if rtl else i) + 0.5)
+        out.append(f'<rect data-role="bar" data-index="{i}" x="{cx - slot * 0.3:.1f}" y="{sy(y):.1f}" '
+                   f'width="{slot * 0.6:.1f}" height="{top + ph - sy(y):.1f}" fill="{color}"/>')
+        out.append(f'<text data-role="value_label" data-index="{i}" x="{cx:.1f}" y="{sy(y) - 4:.1f}" '
+                   f'text-anchor="middle" font-size="11">{num(y)}</text>')
+        out.append(f'<text data-role="x_tick" data-index="{i}" x="{cx:.1f}" y="{top + ph + 16}" '
+                   f'text-anchor="middle" font-size="11">{escape(x)}</text>')
+    out.append(f'<text data-role="x_title" x="{left + pw / 2}" y="{h - 8}" text-anchor="middle" '
+               f'font-size="12">{escape(data["x_label"])}</text>')
+    ty = w - 14 if rtl else 14
+    out.append(f'<text data-role="y_title" transform="translate({ty} {top + ph / 2}) rotate(-90)" '
+               f'text-anchor="middle" font-size="12">{escape(data["y_label"])}</text>')
+    out.append("</svg>")
+    return "".join(out)

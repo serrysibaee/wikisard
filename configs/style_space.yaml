@@ -2,7 +2,7 @@
 #
 #   values : the choices (sampled uniformly with --random-style)
 #   default: used when the variable is not sampled or set
-#   owner  : P1 text · P2 layout/page · P3 tables/charts · P4 image/evaluation
+#   owner  : P1 text · P2 layout/page · P3 tables/charts · P4 image/evaluation · P5 LaTeX (phase 2)
 #   status : done → implemented and sampled by --random-style
 #            todo → listed in docs/VARIATIONS.md, not implemented yet (always uses default)
 #
@@ -33,6 +33,7 @@ running_header:  {values: [false, true], default: false, owner: P2, status: done
 page_number:     {values: [false, true], default: false, owner: P2, status: done}
 color_theme:     {values: [plain, sepia, blue, gray_bg], default: plain, owner: P2, status: done}
 genre:           {values: [article, news, textbook, letter, report], default: article, owner: P2, status: todo}
+diagrams:        {values: [false, true], default: false, owner: P2, status: todo}   # SVG flowcharts, timelines, stamps
 lists:           {values: [false, true], default: false, owner: P2, status: todo}
 footnotes:       {values: [false, true], default: false, owner: P2, status: todo}
 infobox:         {values: [false, true], default: false, owner: P2, status: todo}
@@ -47,7 +48,7 @@ chart_type:      {values: [bar, hbar, line, pie], default: bar, owner: P3, statu
 chart_value_labels: {values: [true, false], default: true, owner: P3, status: done}
 chart_grid:      {values: [false, true], default: false, owner: P3, status: done}
 chart_palette:   {values: [blue, green, gray, warm], default: blue, owner: P3, status: done}
-chart_renderer:  {values: [matplotlib, svg], default: matplotlib, owner: P3, status: todo}
+chart_renderer:  {values: [matplotlib, svg], default: matplotlib, owner: P3, status: todo}   # svg_bar_chart() is ready in tables_charts.py
 chart_x_rtl:     {values: [false, true], default: false, owner: P3, status: todo}
 
 # ---------------- P4 — image & evaluation ------------------------------------
@@ -55,3 +56,6 @@ dpi:             {values: [300, 200, 150], default: 300, owner: P4, status: done
 degrade:         {values: [none, light, medium, heavy], default: none, owner: P4, status: done}
 augraphy:        {values: [false, true], default: false, owner: P4, status: todo}
 phone_photo:     {values: [false, true], default: false, owner: P4, status: todo}
+
+# ---------------- P5 — phase 2: LaTeX renderer (see docs/TEAM_PLAN.md §9) -------
+renderer:        {values: [browser, latex], default: browser, owner: P5, status: todo}

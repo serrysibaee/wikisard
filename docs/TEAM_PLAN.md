@@ -9,8 +9,9 @@ Everything you can vary is listed in [VARIATIONS.md](VARIATIONS.md). The researc
 | **P2** ____ | Layout, page elements, colour | `variations/layout.py`, `templates/` | page size, columns, margins, lists, footnotes, genres, themes | RQ1, RQ2 |
 | **P3** ____ | Tables, charts, QA | `variations/tables_charts.py` | table styles, merged cells, chart types, RTL charts, QA types | RQ3 |
 | **P4** ____ | Image degradation & evaluation | `variations/degrade.py`, `eval/` | dpi, degradation, perspective, augraphy, **OCR scores for everyone** | RQ1, RQ2 |
+| **P5** ____ *(phase 2, optional)* | LaTeX renderer | `latex/`, `templates/latex/` | renderer, maths pages | RQ1 |
 
-> Write your name next to your P-number above in your first pull request.
+> Write your name next to your P-number above in your first pull request. P5 is phase 2 (§9): a fifth student, or P2 after the genre task.
 
 ---
 
@@ -349,10 +350,53 @@ if missing:
 (`A()` writes the year in the page's digits, so the question matches the page style.)
 Aim for 3–8 questions per page with balanced types (guide step 9).
 
-### Task P3.5 — SVG charts in the browser (stretch)
-`chart_renderer: svg`: draw the chart as inline SVG in the template. The browser shapes Arabic, and the axis labels become real text with measured boxes.
+### Task P3.5 — SVG charts drawn by the browser (main task, weeks 2–3)
+Why: matplotlib charts are pictures. The browser can't measure anything inside them, and Arabic in matplotlib is fragile (see README, lesson 2). An **inline SVG** chart is drawn by the browser: Arabic is shaped correctly, the labels use the page font, and every bar and every label gets a measured box. That gives a much richer answer key (chart OCR, "point to the bar for 2010").
 
-**P3 experiments to report:** `table_style`, `chart_type`, `chart_value_labels`, `chart_x_rtl`, `merged_cells`.
+Starter code is ready and tested: `svg_bar_chart()` in `variations/tables_charts.py`. Every element has a `data-role` (`bar`, `x_tick`, `y_tick`, `value_label`, `x_title`, `y_title`) and a `data-index`, and `rtl=True` puts the first category and the y axis on the right (this also solves P3.3 for SVG).
+
+Step by step:
+1. **See it alone.** Save the SVG inside a small HTML file and open it in Chrome:
+   ```python
+   from variations.tables_charts import svg_bar_chart
+   data = {"x": ["2000", "2010", "2020"], "y": [120, 150, 190], "x_label": "السنة", "y_label": "عدد السكان (ألف)"}
+   html = f'<html lang="ar" dir="rtl"><body style="width:120mm">{svg_bar_chart(data, str, rtl=True)}</body></html>'
+   open("output/svg_test.html", "w", encoding="utf-8").write(html)
+   ```
+2. **Use it in `build_blocks()`.** When `style["chart_renderer"] == "svg"` (and `chart_type == "bar"` for now), add the chart block with the SVG instead of a PNG. Move the `data = {...}` lines out of `make_chart()` into a small `chart_data(table)` function, so both renderers use the same data:
+   ```python
+   if style["chart_renderer"] == "svg" and style["chart_type"] == "bar":
+       data = P3.chart_data(table)
+       svg = P3.svg_bar_chart(data, num, P3.PALETTES[style["chart_palette"]][0], rtl=style["chart_x_rtl"])
+       add(type="chart", svg=svg, chart_type="bar", data=data, group="f1")
+   ```
+3. **Template:** draw it inline (in the `{% for b in g %}` loop, before the `img` chart line), and give its text the page font and colour:
+   ```html
+   {% elif b.type == "chart" and b.svg %}<div data-bid="{{ b.bid }}" data-type="chart">{{ b.svg | safe }}</div>
+   ```
+   ```css
+   svg.chart text { font-family: "DocFont"; fill: {{ theme.text }}; }
+   ```
+4. **Answer key.** `JS_WORDS` now finds the chart's texts too (tested: measuring works inside SVG). So `block_source_words()` must return them for an SVG chart, in SVG order:
+   ```python
+   import html, re
+   def svg_words(svg):
+       return [w for t in re.findall(r"<text[^>]*>(.*?)</text>", svg) for w in html.unescape(t).split()]
+   # in block_source_words():  if b["type"] == "chart" and b.get("svg"): return svg_words(b["svg"])
+   ```
+   Also save every element with its role. Add this to `render_once()` and store the result in the chart block of `page.json` as `"elements": [{role, index, text, bbox}, ...]`:
+   ```javascript
+   () => [...document.querySelectorAll('svg [data-role]')].map(el => {
+       const r = el.getBoundingClientRect();
+       return {role: el.dataset.role, index: el.dataset.index ? +el.dataset.index : null,
+               text: el.textContent, box_css: [r.left, r.top, r.right, r.bottom]};
+   })
+   ```
+5. **Check it** in `validate()`: the number of `bar` elements equals `len(data["y"])`, and each `value_label` text equals `num(y[i])`.
+6. **Compare:** `run_experiment.py --vary chart_renderer --set chart_type=bar --n 5`. Open the overlays: every label should have its own box.
+7. **Then** `hbar`, `line` (`<polyline>` + `<circle data-role="point">`) and `pie` (`<path>` arcs).
+
+**P3 experiments to report:** `table_style`, `chart_type`, `chart_value_labels`, `chart_x_rtl`, `chart_renderer`, `merged_cells`.
 
 ---
 
@@ -454,21 +498,111 @@ A script that reads all `page.json` files and makes the guide's step-10 plots: p
 
 ---
 
-## 9. Five-week plan
+## 9. Phase 2 — LaTeX renderer (P5, or P2 after genres)
+
+**Why:** today every page comes from Chrome. A model trained only on those may learn "Chrome pages", not documents. LaTeX pages look different (line breaking, justification, footnotes, headers). Real Arabic theses, textbooks and journals are often made with it, and it can do **Arabic + maths**. The key experiment: **train on browser pages, test on LaTeX pages** (and the reverse). See [VARIATIONS.md §11](VARIATIONS.md#11-rendering-engines-html-svg-latex).
+
+**Start only when** the HTML pipeline passes > 95% on Wikipedia pages (end of week 4). Otherwise we debug two pipelines at once.
+
+> ⚠️ The code below is a **plan with an untested starting point**: no TeX installation was available when it was written. Test each step, and fix this section when something is wrong.
+
+**The hard part is the answer key.** There is no browser to measure words, and text extracted from the PDF is unreliable for Arabic (README, lesson 1). Our approach: wrap **every word** in a macro that saves the position before and after it (`zref-savepos`). We wrote the words ourselves, so the text is exact, and Python reads the positions back from the `.aux` file.
+
+### Step 1 — Install and print Arabic
+Install TeX Live (macOS: MacTeX or TinyTeX; Ubuntu: `sudo apt install texlive-luatex texlive-lang-arabic texlive-latex-extra`), then check `lualatex --version`. Make `latex/hello.tex`:
+```latex
+\documentclass[12pt]{article}
+\usepackage[a4paper,margin=18mm]{geometry}
+\usepackage[bidi=basic]{babel}
+\babelprovide[import, main]{arabic}
+\babelfont{rm}[Path=../fonts/, Extension=.ttf, UprightFont=*-Regular, BoldFont=*-Bold,
+               Renderer=HarfBuzz]{Amiri}
+\begin{document}
+\section*{نظرة عامة}
+تقع مدينة المثال على ساحل البحر. بلغ عدد سكانها 120 ألف نسمة عام 2000.
+\end{document}
+```
+`cd latex && lualatex hello.tex`. Check by eye: joined letters, right-to-left, digits not changed by babel, the same font as our pages.
+
+### Step 2 — Save a position before and after every word
+```latex
+\usepackage{zref-savepos}
+\newcounter{wid}
+% \W{word}: save the position at the start (s<n>) and end (e<n>) of the word
+\newcommand\W[1]{\stepcounter{wid}\zsavepos{s\thewid}#1\zsavepos{e\thewid}}
+```
+Python writes the `.tex` from our blocks (`templates/latex/page.tex.j2`, filled with Jinja2 like the HTML template). Every word becomes `\W{word}`, in the same order as `block_source_words()`:
+```python
+TEX_SPECIAL = {c: "\\" + c for c in "%$&#_{}"} | {"~": r"\textasciitilde{}", "^": r"\textasciicircum{}", "\\": r"\textbackslash{}"}
+
+def tex_escape(s):
+    return "".join(TEX_SPECIAL.get(c, c) for c in s)
+
+def tex_words(text):
+    return " ".join(r"\W{" + tex_escape(w) + "}" for w in text.split())
+```
+Use `\section*{...}` with words inside, and test that `\W` works there. If not, make it robust with `\DeclareRobustCommand`.
+
+### Step 3 — Read the positions in Python
+After **one** `lualatex` run, the `.aux` file has lines like `\zref@newlabel{s12}{\posx{...}\posy{...}...}`, in scaled points (sp), with the origin at the **bottom-left** of the page:
+```python
+import re
+
+def read_positions(aux_text):
+    pos = {}
+    for label, props in re.findall(r"\\zref@newlabel\{([se]\d+)\}\{(.*)\}", aux_text):
+        x = re.search(r"\\posx\{(-?\d+)\}", props)
+        y = re.search(r"\\posy\{(-?\d+)\}", props)
+        if x and y:
+            pos[label] = (int(x.group(1)), int(y.group(1)))
+    return pos
+
+def word_box(n, pos, page_h_px, dpi, font_px):
+    """TeX point = 1/72.27 inch; 65536 sp = 1 pt. RTL: the start is the RIGHT edge."""
+    px = lambda sp: sp / 65536 / 72.27 * dpi
+    (xs, ys), (xe, _) = pos[f"s{n}"], pos[f"e{n}"]
+    base = page_h_px - px(ys)                                  # baseline, origin top-left
+    return [round(min(px(xs), px(xe))), round(base - 0.8 * font_px),   # 0.8 / 0.35: replace with the
+            round(max(px(xs), px(xe))), round(base + 0.35 * font_px)]  # font's real ascent/descent
+```
+Block boxes = the box around a block's words (or more `\zsavepos` marks at the corners of tables and figures).
+
+### Step 4 — Same answer key, same validator
+Write the **same `page.json` format** (`style.renderer = "latex"`). Render the PDF to PNG with PyMuPDF as now. Reuse `validate()`: words == source, every box inside the page, one page (PDF page count), PDF font names (`font_ok`). Open `overlay.png`: do the boxes sit on the words? Get the vertical sizes right using the font's ascent and descent (`fitz.Font(...).ascender / .descender`).
+
+### Step 5 — Experiment
+1. `run_experiment.py --vary renderer`, plus P4's OCR evaluation: is Tesseract better on one engine?
+2. Then, with the training team: train on browser pages only and test on LaTeX pages, and the reverse. That is the RQ1 evidence for engine diversity.
+3. Stretch: `genre: math_textbook`. Arabic text with equations, where the equations get their own block type and LaTeX source as the answer key.
+
+**Done when:** 20 LaTeX pages pass validation, their overlays line up, and `run_experiment.py --vary renderer` runs.
+
+**Pitfalls:**
+- TeX special characters in Wikipedia text (`%`, `&`, `_`): always `tex_escape()`.
+- Do not let babel map digits to another script on its own (we control digits with `numerals`).
+- RTL `tabular` tables need care: start with text-only pages.
+- Arabic hyphenation: keep it off, so a word is never split across lines.
+
+---
+
+## 10. Week plan (5 weeks + phase 2)
 
 | Week | Everyone | P1 | P2 | P3 | P4 |
 |---|---|---|---|---|---|
 | 1 | Setup (§1), read code, first PR | P1.1 Noto fix | P2.1 indent, P2.2 constraints | P3.1 table patterns | P4.1, start P4.2 |
-| 2 | Run your experiments | P1.2 Wikipedia | P2.3 lists | P3.1 LLM tables, P3.2 merged | P4.2 OCR eval done |
-| 3 | Mid-review: show grids | P1.3 diacritics | P2.3 footnotes, infobox | P3.3 RTL charts, P3.4 QA | P4.3 perspective, P4.4 augraphy |
-| 4 | Integrate: `--random 200` must pass > 95% | P1.4 | P2.4 genres | P3.4 QA | OCR on all experiments, P4.5 stats |
+| 2 | Run your experiments | P1.2 Wikipedia | P2.3 lists | P3.1 LLM tables, **P3.5 SVG bar chart** | P4.2 OCR eval done |
+| 3 | Mid-review: show grids | P1.3 diacritics | P2.3 footnotes, infobox | P3.5 SVG line/pie, P3.3 RTL charts | P4.3 perspective, P4.4 augraphy |
+| 4 | Integrate: `--random 200` must pass > 95% | P1.4 | P2.4 genres | P3.2 merged cells, P3.4 QA | OCR on all experiments, P4.5 stats |
 | 5 | Results in `experiments/RESULTS.md`, clean up docs | | | | First RQ2 table |
+| 6–8 | **Phase 2** | | SVG diagrams (`diagrams`) | SVG charts done for all types | Cross-engine OCR: browser vs LaTeX |
+
+**Phase 2, LaTeX (§9):** P5, or P2 after genres, weeks 5–7. It starts only after week 4's > 95% pass rate.
 
 **Weekly meeting (30 min):** each person shows one `grid.jpg` and one number (pass rate or CER), says what broke, and says what's next.
 
 ---
 
-## 10. Reporting results: `experiments/RESULTS.md`
+## 11. Reporting results: `experiments/RESULTS.md`
 
 Add one section per experiment:
 ```markdown
@@ -481,7 +615,7 @@ What we learned: borders do not hurt plain OCR; test table models (TEDS) next.
 
 ---
 
-## 11. Rules that keep the dataset correct
+## 12. Rules that keep the dataset correct
 
 1. **The answer key is what was printed.** Change text before rendering, or style in CSS. Never edit `page.json` by hand.
 2. **Never invent content.** Table cells come from the source text. QA answers come from code. An LLM may only propose content, and the verification decides.

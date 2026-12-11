@@ -1,6 +1,6 @@
 # Experiment results
 
-One section per experiment, newest first. Format: [docs/TEAM_PLAN.md §10](../docs/TEAM_PLAN.md#10-reporting-results-experimentsresultsmd).
+One section per experiment, newest first. Format: [docs/TEAM_PLAN.md §11](../docs/TEAM_PLAN.md#11-reporting-results-experimentsresultsmd).
 Commit `experiments/<name>/summary.csv` and `grid.jpg` with your section (page folders are ignored by git).
 
 ### random_40  (setup check, 2026-12-11)

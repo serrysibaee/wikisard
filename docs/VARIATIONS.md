@@ -6,7 +6,7 @@ The team plan ([TEAM_PLAN.md](TEAM_PLAN.md)) says who builds what.
 **Legend:**
 - ✅ in the code (`status: done` in `configs/style_space.yaml`, sampled by `--random-style`)
 - 🔲 to do (listed in the YAML with `status: todo` or not yet listed)
-- **P1** text · **P2** layout and page · **P3** tables and charts · **P4** image and evaluation
+- **P1** text · **P2** layout and page · **P3** tables and charts · **P4** image and evaluation · **P5** LaTeX engine (phase 2)
 
 ---
 
@@ -128,9 +128,9 @@ Each new element = a new **block type** with `data-bid` / `data-type`, so its bo
 | `chart_grid` | false, true | | ✅ |
 | `chart_palette` | blue, green, gray, warm | | ✅ |
 | `chart_x_rtl` | x axis right → left | Open question: do models expect RTL charts? | 🔲 |
-| `chart_renderer` | matplotlib, svg (in the browser) | SVG text is real text, so it is measurable and Arabic is shaped by the browser | 🔲 |
+| `chart_renderer` | matplotlib, svg (in the browser) | SVG text is real text, so the browser shapes the Arabic and measures **every label and bar**. Starter code is ready: `svg_bar_chart()` (see §11) | 🔲 **main task P3.5** |
 | several series, legend position | | Data JSON needs a list of series | 🔲 |
-| diagrams, timelines, maps | | Ground truth format must be designed first | 🔲 |
+| `diagrams` | flowcharts, timelines, simple maps, stamps (inline SVG) | Ground truth format must be designed first (nodes, arrows, text) | 🔲 |
 
 > matplotlib ≥ 3.11 shapes Arabic itself. Do **not** use `arabic_reshaper` + `get_display` there (see `variations/tables_charts.py → ar()`). `chart_ok` fails if any glyph is missing.
 
@@ -159,11 +159,38 @@ Each new element = a new **block type** with `data-bid` / `data-type`, so its bo
 
 ---
 
-## 11. Which variables answer which research question
+## 11. Rendering engines: HTML, SVG, LaTeX
+
+Today every page is made by **one engine**: HTML/CSS printed by Chromium. A model trained only on these pages may learn "Chrome pages", not documents. Two more ways to draw pages:
+
+| | HTML + CSS (now) | SVG (inside the HTML page) | LaTeX (second engine) |
+|---|---|---|---|
+| Good for | body text, columns, tables, page layout | charts, diagrams, timelines, stamps, form fields, rotated text | academic look, footnotes, **maths equations**, different line breaking and justification |
+| Arabic shaping | browser | browser | LuaLaTeX + HarfBuzz (or XeLaTeX) |
+| Answer key | browser measures every word | browser measures every text and mark (`data-role`), **tested** | must be built: a position marker before and after every word (`zref-savepos`) |
+| Can it do a whole page? | yes | no (no line wrapping, no columns) | yes |
+| Variable | — | `chart_renderer: svg`, `diagrams` | `renderer: latex`, `genre: math_textbook` |
+| Who / when | — | P3 weeks 2–3 (charts), P2 week 4+ (diagrams) | P5 (or P2 after genres), weeks 5–7, **after** the HTML pass rate is > 95% |
+| Status | ✅ | 🔲 starter code ready (`variations/tables_charts.py → svg_bar_chart`) | 🔲 plan + untested starter in TEAM_PLAN §9 |
+
+**Why SVG charts are better than matplotlib pictures:**
+1. No matplotlib Arabic problems (reversed text, missing glyphs), and labels use the page font.
+2. A much richer answer key. Every axis label, tick, value label and bar has its own box. That allows new tasks: "point to the bar for 2010" (grounding) and chart OCR.
+
+**Why LaTeX is worth a second engine:**
+1. Real Arabic theses, textbooks and journals are often made with LaTeX. Its pages look different from browser pages (line breaking, spacing, footnotes, headers).
+2. Arabic + equations (school maths and physics) is a new, hard case.
+3. A clean experiment for the paper: **train on browser pages, test on LaTeX pages** (and the reverse). Does engine diversity help on real documents (RQ1)?
+
+**Rule for both:** the output is the **same `page.json` format**, so the validator, experiments and evaluation work without changes.
+
+---
+
+## 12. Which variables answer which research question
 
 | RQ | Variables to vary |
 |---|---|
-| RQ1 (real documents) | `degrade`, `dpi`, `augraphy`, `phone_photo`, `genre`, page elements |
+| RQ1 (real documents) | `degrade`, `dpi`, `augraphy`, `phone_photo`, `genre`, page elements, **`renderer` (browser vs LaTeX)** |
 | RQ2 (style factors) | `font`, `font_size_px`, `columns`, `diacritics`, `numerals`, `tatweel_ratio`, `mixed_english`, `color_theme` |
-| RQ3 (tables, charts) | `table_style`, `merged_cells`, `multi_header`, `chart_type`, `chart_value_labels`, `chart_x_rtl`, `numerals` |
+| RQ3 (tables, charts) | `table_style`, `merged_cells`, `multi_header`, `chart_type`, `chart_value_labels`, `chart_x_rtl`, `chart_renderer`, `numerals` |
 | RQ4 (data size, mix) | number of pages, `--random-style` diversity, mix with SARD |
