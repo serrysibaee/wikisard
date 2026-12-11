@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "DocFont"; src: url("../../fonts/Amiri-Regular.ttf"); font-weight: normal; }
+  @font-face { font-family: "DocFont"; src: url("../../fonts/Amiri-Bold.ttf"); font-weight: bold; }
+  @page { size: 210mm 297mm; margin: 0; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "DocFont";
+    font-size: 16px;
+    line-height: 1.6;
+    color: #1a1a1a;
+    background: #ffffff;
+    width: 210mm; height: 297mm;
+    padding: 18mm;
+    box-sizing: border-box;
+    overflow: hidden;
+    display: flex; flex-direction: column;     /* header, title, columns (fill the rest), footer */
+  }
+  .running { font-size: 0.75em; color: #1f4e79; border-bottom: 1px solid #1f4e79;
+             margin-bottom: 4mm; padding-bottom: 1mm; }
+  .pageno  { font-size: 0.8em; text-align: center; margin-top: 3mm; }
+  header { border-bottom: 2px solid #1f4e79; margin-bottom: 5mm; }
+  header h1 { font-size: 1.9em; margin: 0 0 2mm 0; color: #1f4e79; }
+  /* The multi-column area takes the remaining height. Too much text → extra columns → overflow. */
+  main {
+    flex: 1 1 auto; min-height: 0;
+    column-count: 1;
+    column-gap: 8mm;
+    column-fill: auto;
+    overflow: hidden;
+  }
+  [data-bid], .keep { break-inside: avoid; }   /* a block (or caption + table/chart) never splits */
+  h2 { font-size: 1.3em; margin: 0 0 2mm 0; color: #1f4e79; }
+  p  { margin: 0 0 4mm 0; text-align: justify; }
+  .caption { font-size: 0.85em; font-weight: bold; margin: 0 0 1.5mm 0; }
+  img { display: block; width: 100%; max-width: 105mm; margin: 0 auto 4mm auto; }   /* wide 1-column pages: keep charts readable, not huge */
+
+  /* ---- table styles (P3) ---- */
+  table { border-collapse: collapse; width: 100%; margin: 0 0 4mm 0; }
+  td, th { padding: 3px 8px; text-align: center; }
+  .t-grid td, .t-grid th { border: 1px solid #1f4e79; }
+  .t-grid th { background: #d6e4f0; }
+  .t-horizontal table { border-top: 2px solid #1f4e79; border-bottom: 2px solid #1f4e79; }
+  .t-horizontal th { border-bottom: 1px solid #1f4e79; }
+  .t-horizontal td { border-bottom: 1px solid #d6e4f0; }
+  .t-minimal th { font-weight: bold; }
+  .t-zebra th { background: #d6e4f0; }
+  .t-zebra tr:nth-child(odd) td { background: #eef4fa; }
+</style>
+</head>
+<body>
+
+<header>
+
+  <h1 data-bid="0" data-type="title">مدينة المثال</h1>
+
+</header>
+<main>
+
+ <div class="keep">
+ 
+  <h2 data-bid="1" data-type="heading">نظرة عامة</h2>
+  
+ 
+  <p data-bid="2" data-type="paragraph">تقـع مدينة المثال على ساحل البحر, وتعد من أسرع مدن المنطقة نموًا بفضل موقعها على طرق التجارة (trade) البحريــة. ويقصدها الزوار من داخل البلاد وخارجها.</p>
+  
+ 
+ </div>
+
+ <div class="keep">
+ 
+  <h2 data-bid="3" data-type="heading">التاريخ</h2>
+  
+ 
+  <p data-bid="4" data-type="paragraph">نشـأت المديـــنة قرية صغيرة للصيادين, ثم توسعت بعد بناء الميناء (port) القديم. وقد مرت عليها حضارات كثيرة تركت آثارها في الأسواق والمساجد والبيوت القديمة.</p>
+  
+ 
+ </div>
+
+ <div class="keep">
+ 
+  <p data-bid="5" data-type="paragraph">وفي القرن الماضي أصبحت المدينة مركزًا إداريًا للإقليم, فبنيت فيها المدارس والمستشفيات والطرق الحديثة, وازداد عدد الوافدين إليها من القرى المجاورة.</p>
+  
+ 
+ </div>
+
+ <div class="keep">
+ 
+  <h2 data-bid="6" data-type="heading">السكان</h2>
+  
+ 
+  <p data-bid="7" data-type="paragraph">بلغ عدد سكان المدينة 120 ألف نسمة عـــام 2000, و150 ألفًا عــام 2010, و190 ألفًا عام 2020. ويعيش معظمهم في الأحياء الـقريبة من الساحل.</p>
+  
+ 
+ </div>
+
+ <div class="keep">
+ 
+  <div class="caption" data-bid="8" data-type="caption">جدول 1: تطور عدد سكان مدينة المثال</div>
+  
+ 
+  <div class="t-horizontal" data-bid="9" data-type="table"><table><tr><th>السنة</th><th>عدد السكان (ألف)</th></tr><tr><td>2000</td><td>120</td></tr><tr><td>2010</td><td>150</td></tr><tr><td>2020</td><td>190</td></tr></table></div>
+  
+ 
+ </div>
+
+ <div class="keep">
+ 
+  <img data-bid="10" data-type="chart" src="chart_0.png">
+  
+ 
+  <div class="caption" data-bid="11" data-type="caption">شكل 1: عدد سكان مدينة المثال (ألف نسمة)</div>
+  
+ 
+ </div>
+
+</main>
+
+</body>
+</html>

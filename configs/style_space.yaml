@@ -1,0 +1,57 @@
+# WikiSARD style space: every variable we can change on a page.
+#
+#   values : the choices (sampled uniformly with --random-style)
+#   default: used when the variable is not sampled or set
+#   owner  : P1 text · P2 layout/page · P3 tables/charts · P4 image/evaluation
+#   status : done → implemented and sampled by --random-style
+#            todo → listed in docs/VARIATIONS.md, not implemented yet (always uses default)
+#
+# Override any variable from the command line:  --set chart_type=pie --set columns=3
+# Full descriptions: docs/VARIATIONS.md
+
+# ---------------- P1 — text & typography -------------------------------------
+text_source:     {values: [example], default: example, owner: P1, status: todo}   # + wikipedia
+font:            {values: [Amiri, ScheherazadeNew, NotoNaskhArabic], default: Amiri, owner: P1, status: done}
+font_size_px:    {values: [15, 16, 17, 18, 19, 20], default: 18, owner: P1, status: done}
+line_height:     {values: [1.4, 1.6, 1.8, 2.0], default: 1.6, owner: P1, status: done}
+text_align:      {values: [justify, right], default: justify, owner: P1, status: done}
+numerals:        {values: [western, arabic], default: western, owner: P1, status: done}   # + mixed
+punctuation:     {values: [arabic, latin], default: arabic, owner: P1, status: done}
+tatweel_ratio:   {values: [0.0, 0.05, 0.15], default: 0.0, owner: P1, status: done}
+mixed_english:   {values: [false, true], default: false, owner: P1, status: done}
+diacritics:      {values: [keep, none], default: keep, owner: P1, status: done}   # + partial, full (needs diacritized text)
+bold_spans:      {values: [false, true], default: false, owner: P1, status: todo}
+heading_font:    {values: [same, other], default: same, owner: P1, status: todo}
+
+# ---------------- P2 — layout, page elements, colour -------------------------
+page_size:       {values: [A4, A5, Letter], default: A4, owner: P2, status: done}
+margin_mm:       {values: [12, 18, 25], default: 18, owner: P2, status: done}
+columns:         {values: [1, 2, 3], default: 2, owner: P2, status: done}
+column_gap_mm:   {values: [5, 8, 12], default: 8, owner: P2, status: done}
+text_amount:     {values: [short, medium, long], default: long, owner: P2, status: done}
+running_header:  {values: [false, true], default: false, owner: P2, status: done}
+page_number:     {values: [false, true], default: false, owner: P2, status: done}
+color_theme:     {values: [plain, sepia, blue, gray_bg], default: plain, owner: P2, status: done}
+genre:           {values: [article, news, textbook, letter, report], default: article, owner: P2, status: todo}
+lists:           {values: [false, true], default: false, owner: P2, status: todo}
+footnotes:       {values: [false, true], default: false, owner: P2, status: todo}
+infobox:         {values: [false, true], default: false, owner: P2, status: todo}
+blockquote:      {values: [false, true], default: false, owner: P2, status: todo}
+photos:          {values: [false, true], default: false, owner: P2, status: todo}
+
+# ---------------- P3 — tables & charts ---------------------------------------
+table_style:     {values: [grid, horizontal, minimal, zebra], default: grid, owner: P3, status: done}
+merged_cells:    {values: [false, true], default: false, owner: P3, status: todo}
+multi_header:    {values: [false, true], default: false, owner: P3, status: todo}
+chart_type:      {values: [bar, hbar, line, pie], default: bar, owner: P3, status: done}
+chart_value_labels: {values: [true, false], default: true, owner: P3, status: done}
+chart_grid:      {values: [false, true], default: false, owner: P3, status: done}
+chart_palette:   {values: [blue, green, gray, warm], default: blue, owner: P3, status: done}
+chart_renderer:  {values: [matplotlib, svg], default: matplotlib, owner: P3, status: todo}
+chart_x_rtl:     {values: [false, true], default: false, owner: P3, status: todo}
+
+# ---------------- P4 — image & evaluation ------------------------------------
+dpi:             {values: [300, 200, 150], default: 300, owner: P4, status: done}
+degrade:         {values: [none, light, medium, heavy], default: none, owner: P4, status: done}
+augraphy:        {values: [false, true], default: false, owner: P4, status: todo}
+phone_photo:     {values: [false, true], default: false, owner: P4, status: todo}

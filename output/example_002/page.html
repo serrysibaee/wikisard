@@ -5,40 +5,54 @@
 <style>
   @font-face { font-family: "DocFont"; src: url("../../fonts/NotoNaskhArabic-Regular.ttf"); font-weight: normal; }
   @font-face { font-family: "DocFont"; src: url("../../fonts/NotoNaskhArabic-Bold.ttf"); font-weight: bold; }
-  @page { size: A4; margin: 0; }
+  @page { size: 210mm 297mm; margin: 0; }
   html, body { margin: 0; padding: 0; }
   body {
     font-family: "DocFont";
     font-size: 17px;
     line-height: 1.6;
-    color: #111;
+    color: #111111;
+    background: #ffffff;
     width: 210mm; height: 297mm;
-    padding: 18mm 18mm 16mm 18mm;
+    padding: 18mm;
     box-sizing: border-box;
     overflow: hidden;
+    display: flex; flex-direction: column;     /* header, title, columns (fill the rest), footer */
   }
-  /* Title spans the full width, above the columns */
-  header { border-bottom: 2px solid #333; margin-bottom: 6mm; }
-  header h1 { font-size: 2em; margin: 0 0 2mm 0; }
-  /* The multi-column area. Fixed height so we can detect overflow (extra columns). */
+  .running { font-size: 0.75em; color: #111111; border-bottom: 1px solid #333333;
+             margin-bottom: 4mm; padding-bottom: 1mm; }
+  .pageno  { font-size: 0.8em; text-align: center; margin-top: 3mm; }
+  header { border-bottom: 2px solid #333333; margin-bottom: 5mm; }
+  header h1 { font-size: 1.9em; margin: 0 0 2mm 0; color: #111111; }
+  /* The multi-column area takes the remaining height. Too much text → extra columns → overflow. */
   main {
+    flex: 1 1 auto; min-height: 0;
     column-count: 1;
     column-gap: 8mm;
     column-fill: auto;
-    height: 241mm;
     overflow: hidden;
   }
   [data-bid], .keep { break-inside: avoid; }   /* a block (or caption + table/chart) never splits */
-  h2 { font-size: 1.3em; margin: 0 0 2mm 0; }
+  h2 { font-size: 1.3em; margin: 0 0 2mm 0; color: #111111; }
   p  { margin: 0 0 4mm 0; text-align: justify; }
   .caption { font-size: 0.85em; font-weight: bold; margin: 0 0 1.5mm 0; }
+  img { display: block; width: 100%; max-width: 105mm; margin: 0 auto 4mm auto; }   /* wide 1-column pages: keep charts readable, not huge */
+
+  /* ---- table styles (P3) ---- */
   table { border-collapse: collapse; width: 100%; margin: 0 0 4mm 0; }
-  td, th { border: 1px solid #333; padding: 3px 8px; text-align: center; }
-  th { background: #e8e8e8; }
-  img { display: block; width: 100%; margin: 0 0 4mm 0; }
+  td, th { padding: 3px 8px; text-align: center; }
+  .t-grid td, .t-grid th { border: 1px solid #333333; }
+  .t-grid th { background: #e8e8e8; }
+  .t-horizontal table { border-top: 2px solid #333333; border-bottom: 2px solid #333333; }
+  .t-horizontal th { border-bottom: 1px solid #333333; }
+  .t-horizontal td { border-bottom: 1px solid #e8e8e8; }
+  .t-minimal th { font-weight: bold; }
+  .t-zebra th { background: #e8e8e8; }
+  .t-zebra tr:nth-child(odd) td { background: #f3f3f3; }
 </style>
 </head>
 <body>
+
 <header>
 
   <h1 data-bid="0" data-type="title">مدينة المثال</h1>
@@ -51,11 +65,7 @@
   <h2 data-bid="1" data-type="heading">نظرة عامة</h2>
   
  
- </div>
-
- <div class="keep">
- 
-  <p data-bid="2" data-type="paragraph">تقع مدينة المثال على ساحل البحر. بلغ عدد سكانها 120 ألف نسمة عام 2000، و150 ألفًا عام 2010، و190 ألفًا عام 2020. وتعد من أسرع مدن المنطقة نموًا بفضل موقعها على طرق التجارة البحرية.</p>
+  <p data-bid="2" data-type="paragraph">تقع مدينة المثال على ساحل البحر، وتعد من أسرع مدن المنطقة نموًا بفضل موقعها على طرق التجارة البحرية. ويقصدها الزوار من داخل البلاد وخارجها.</p>
   
  
  </div>
@@ -64,10 +74,6 @@
  
   <h2 data-bid="3" data-type="heading">التاريخ</h2>
   
- 
- </div>
-
- <div class="keep">
  
   <p data-bid="4" data-type="paragraph">نشأت المدينة قرية صغيرة للصيادين، ثم توسعت بعد بناء الميناء القديم. وقد مرت عليها حضارات كثيرة تركت آثارها في الأسواق والمساجد والبيوت القديمة.</p>
   
@@ -86,14 +92,10 @@
   <h2 data-bid="6" data-type="heading">السكان</h2>
   
  
- </div>
-
- <div class="keep">
- 
   <div class="caption" data-bid="7" data-type="caption">جدول 1: تطور عدد سكان مدينة المثال</div>
   
  
-  <div data-bid="8" data-type="table"><table><tr><th>السنة</th><th>عدد السكان (ألف)</th></tr><tr><td>2000</td><td>120</td></tr><tr><td>2010</td><td>150</td></tr><tr><td>2020</td><td>190</td></tr></table></div>
+  <div class="t-grid" data-bid="8" data-type="table"><table><tr><th>السنة</th><th>عدد السكان (ألف)</th></tr><tr><td>2000</td><td>120</td></tr><tr><td>2010</td><td>150</td></tr><tr><td>2020</td><td>190</td></tr></table></div>
   
  
  </div>
@@ -108,34 +110,7 @@
  
  </div>
 
- <div class="keep">
- 
-  <h2 data-bid="11" data-type="heading">الاقتصاد</h2>
-  
- 
- </div>
-
- <div class="keep">
- 
-  <p data-bid="12" data-type="paragraph">يعتمد اقتصاد المدينة على الصيد والتجارة البحرية، إضافة إلى السياحة في فصل الصيف. ويعمل كثير من السكان في الميناء وفي الأسواق القريبة منه.</p>
-  
- 
- </div>
-
- <div class="keep">
- 
-  <h2 data-bid="13" data-type="heading">التعليم والثقافة</h2>
-  
- 
- </div>
-
- <div class="keep">
- 
-  <p data-bid="14" data-type="paragraph">في المدينة جامعة واحدة وعدد من المعاهد الفنية، ومكتبة عامة تضم مخطوطات قديمة. وتقام فيها كل عام أمسيات شعرية ومعارض للكتاب يحضرها زوار من مدن أخرى.</p>
-  
- 
- </div>
-
 </main>
+
 </body>
 </html>

@@ -5,40 +5,56 @@
 <style>
   @font-face { font-family: "DocFont"; src: url("{{ font_url }}"); font-weight: normal; }
   @font-face { font-family: "DocFont"; src: url("{{ font_bold_url }}"); font-weight: bold; }
-  @page { size: A4; margin: 0; }
+  @page { size: {{ page_w_mm }}mm {{ page_h_mm }}mm; margin: 0; }
   html, body { margin: 0; padding: 0; }
   body {
     font-family: "DocFont";
     font-size: {{ font_size }}px;
-    line-height: 1.6;
-    color: #111;
-    width: 210mm; height: 297mm;
-    padding: 18mm 18mm 16mm 18mm;
+    line-height: {{ line_height }};
+    color: {{ theme.text }};
+    background: {{ theme.bg }};
+    width: {{ page_w_mm }}mm; height: {{ page_h_mm }}mm;
+    padding: {{ margin_mm }}mm;
     box-sizing: border-box;
     overflow: hidden;
+    display: flex; flex-direction: column;     /* header, title, columns (fill the rest), footer */
   }
-  /* Title spans the full width, above the columns */
-  header { border-bottom: 2px solid #333; margin-bottom: 6mm; }
-  header h1 { font-size: 2em; margin: 0 0 2mm 0; }
-  /* The multi-column area. Fixed height so we can detect overflow (extra columns). */
+  .running { font-size: 0.75em; color: {{ theme.heading }}; border-bottom: 1px solid {{ theme.rule }};
+             margin-bottom: 4mm; padding-bottom: 1mm; }
+  .pageno  { font-size: 0.8em; text-align: center; margin-top: 3mm; }
+  header { border-bottom: 2px solid {{ theme.rule }}; margin-bottom: 5mm; }
+  header h1 { font-size: 1.9em; margin: 0 0 2mm 0; color: {{ theme.heading }}; }
+  /* The multi-column area takes the remaining height. Too much text → extra columns → overflow. */
   main {
+    flex: 1 1 auto; min-height: 0;
     column-count: {{ columns }};
-    column-gap: 8mm;
+    column-gap: {{ column_gap_mm }}mm;
     column-fill: auto;
-    height: {{ main_height_mm }}mm;
     overflow: hidden;
   }
   [data-bid], .keep { break-inside: avoid; }   /* a block (or caption + table/chart) never splits */
-  h2 { font-size: 1.3em; margin: 0 0 2mm 0; }
-  p  { margin: 0 0 4mm 0; text-align: justify; }
+  h2 { font-size: 1.3em; margin: 0 0 2mm 0; color: {{ theme.heading }}; }
+  p  { margin: 0 0 4mm 0; text-align: {{ text_align }}; }
   .caption { font-size: 0.85em; font-weight: bold; margin: 0 0 1.5mm 0; }
+  img { display: block; width: 100%; max-width: 105mm; margin: 0 auto 4mm auto; }   /* wide 1-column pages: keep charts readable, not huge */
+
+  /* ---- table styles (P3) ---- */
   table { border-collapse: collapse; width: 100%; margin: 0 0 4mm 0; }
-  td, th { border: 1px solid #333; padding: 3px 8px; text-align: center; }
-  th { background: #e8e8e8; }
-  img { display: block; width: 100%; margin: 0 0 4mm 0; }
+  td, th { padding: 3px 8px; text-align: center; }
+  .t-grid td, .t-grid th { border: 1px solid {{ theme.rule }}; }
+  .t-grid th { background: {{ theme.th_bg }}; }
+  .t-horizontal table { border-top: 2px solid {{ theme.rule }}; border-bottom: 2px solid {{ theme.rule }}; }
+  .t-horizontal th { border-bottom: 1px solid {{ theme.rule }}; }
+  .t-horizontal td { border-bottom: 1px solid {{ theme.th_bg }}; }
+  .t-minimal th { font-weight: bold; }
+  .t-zebra th { background: {{ theme.th_bg }}; }
+  .t-zebra tr:nth-child(odd) td { background: {{ theme.zebra }}; }
 </style>
 </head>
 <body>
+{% for b in blocks if b.type == "page_header" %}
+  <div class="running" data-bid="{{ b.bid }}" data-type="page_header">{{ b.text }}</div>
+{% endfor %}
 <header>
 {% for b in blocks if b.type == "title" %}
   <h1 data-bid="{{ b.bid }}" data-type="title">{{ b.text }}</h1>
@@ -51,12 +67,15 @@
   {% if b.type == "heading" %}<h2 data-bid="{{ b.bid }}" data-type="heading">{{ b.text }}</h2>
   {% elif b.type == "paragraph" %}<p data-bid="{{ b.bid }}" data-type="paragraph">{{ b.text }}</p>
   {% elif b.type == "caption" %}<div class="caption" data-bid="{{ b.bid }}" data-type="caption">{{ b.text }}</div>
-  {% elif b.type == "table" %}<div data-bid="{{ b.bid }}" data-type="table">{{ b.html | safe }}</div>
+  {% elif b.type == "table" %}<div class="t-{{ table_style }}" data-bid="{{ b.bid }}" data-type="table">{{ b.html | safe }}</div>
   {% elif b.type == "chart" %}<img data-bid="{{ b.bid }}" data-type="chart" src="{{ b.src }}">
   {% endif %}
  {% endfor %}
  </div>
 {% endfor %}
 </main>
+{% for b in blocks if b.type == "page_footer" %}
+  <div class="pageno" data-bid="{{ b.bid }}" data-type="page_footer">{{ b.text }}</div>
+{% endfor %}
 </body>
 </html>

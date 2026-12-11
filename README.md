@@ -1,60 +1,89 @@
-# WikiSARD — example page generator
+# WikiSARD: synthetic Arabic document pages with exact ground truth
 
-Working example for the [WikiSARD guide](https://serrysibaee.github.io/team-guides/?p=papers/01_WikiSARD). One script runs steps 3–9 of the guide on one article and writes one page with full ground truth:
+Code for the WikiSARD paper idea (see the [WikiSARD guide](https://serrysibaee.github.io/team-guides/?p=papers/01_WikiSARD)). We generate realistic Arabic pages (text, tables, charts) with code, so we know the **exact** answer for everything on the page: every word and its box, every table cell, every chart value, and question-answer pairs. Then we use them to test and train OCR / vision-language models.
 
 ```
-article → table (cells verified) → bar chart + data → HTML (Jinja2) → PDF (Chromium) → PNG 300 DPI
-                                                                    ↘ block boxes + word boxes → QA → validation → page.json
+article → table (cells verified) → chart + data → HTML (Jinja2) → PDF (Chromium) → PNG → [scan-like degradation]
+                                                                ↘ block + word boxes → QA → validation → page.json
 ```
 
-The article is the made-up «مدينة المثال» text from section 1 of the guide, so the script runs offline. The next step is to replace `ARTICLE` with real Wikipedia articles (guide step 2).
+**Team:** start with [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md) (setup, who does what, step-by-step tasks with code).
+**All the things we can vary:** [docs/VARIATIONS.md](docs/VARIATIONS.md).
 
-## Run
+## Quick start
 
 ```bash
-cd wikisard
 uv venv .venv --python 3.11            # or: python3.11 -m venv .venv
 uv pip install --python .venv/bin/python -r requirements.txt
 .venv/bin/python -m playwright install chromium
 
-.venv/bin/python make_example_page.py                                    # Amiri, 18px, 2 columns, 123
-.venv/bin/python make_example_page.py --font ScheherazadeNew --numerals arabic --out output/example_001
+.venv/bin/python make_example_page.py                                        # defaults → output/example_000
+.venv/bin/python make_example_page.py --set chart_type=pie --set columns=3 --out output/try
 .venv/bin/python make_example_page.py --random-style --seed 7 --out output/random_7
+.venv/bin/python run_experiment.py --vary table_style                         # compare all values → grid.jpg
+.venv/bin/python run_experiment.py --random 30                                # pass rate on random styles
 ```
 
-## What is in `output/`
-
-| Folder | Style | Validation |
-|--------|-------|-----------|
-| `example_000` | Amiri, 18px, 2 columns, Western digits | ✅ passed |
-| `example_001` | Scheherazade New, 18px, 2 columns, Arabic-Indic digits (١٢٣) | ✅ passed |
-| `example_002` | Noto Naskh Arabic, 17px, **1 column** | ❌ **rejected on purpose**: font has no `( )` glyphs (Times fallback), and the text overflows one column |
-
-Each folder has:
-- `page.png`: the image (2479 × 3508 px, A4 at 300 DPI)
-- `page.pdf`: the printed page
-- `page.json`: the answer key: `style`, `blocks` (type, bbox, text / table HTML + cells / chart data), `reading_order`, `words` (text, bbox, block id), `qa`, `validation`
-- `overlay.png`: debug view (blocks in colour by type, words in light blue). Always look at this first
-- `page.html`, `chart_0.png`: the intermediate files
-
-All boxes are `[x0, y0, x1, y1]` in pixels of the 300-DPI image, with the origin at the top left.
+Every style variable, its values and its owner are in `configs/style_space.yaml`. `--set key=value` fixes one variable; `--random-style` samples all variables marked `done`.
 
 ## Files
 
-| File | What |
+| Path | What |
 |------|------|
-| `make_example_page.py` | The whole pipeline. Functions are labelled with the guide's step numbers |
-| `templates/page.html.j2` | A4 RTL template: full-width title, then 1–3 columns. Every block has `data-bid` / `data-type` |
-| `fonts/` | OFL fonts + `LICENSES.md` |
+| `make_example_page.py` | The pipeline: blocks → render → measure → QA → validate → `page.json`. `generate()` makes one page |
+| `run_experiment.py` | Vary one variable (or everything at random) over many pages → `summary.csv` + `grid.jpg` |
+| `configs/style_space.yaml` | All variables: values, default, owner (P1–P4), status (done / todo) |
+| `variations/text.py` | **P1** numerals, punctuation, diacritics, tatweel, English terms |
+| `variations/wiki_source.py` | **P1** Arabic Wikipedia → article format (tested on real articles) |
+| `variations/layout.py` | **P2** page sizes, colour themes, contrast, template values |
+| `variations/tables_charts.py` | **P3** table extraction + verification, chart drawing |
+| `variations/degrade.py` | **P4** scan-like degradation that moves boxes with the pixels |
+| `variations/style.py` | Load the style space, sample a style, constraints |
+| `templates/page.html.j2` | A4/A5/Letter RTL page; every block has `data-bid` / `data-type` |
+| `fonts/` | Open (OFL) Arabic fonts + `LICENSES.md` |
+| `output/` | Example pages (see below) |
+| `experiments/` | Experiment results: only `summary.csv`, `grid.jpg` and `RESULTS.md` are committed |
 
-## Lessons learned while building this (read before scaling up)
+## Example pages in `output/`
 
-These differ from, or add to, the guide:
+| Folder | Style | Validation |
+|--------|-------|-----------|
+| `example_000` | defaults: Amiri, A4, 2 columns, grid table, bar chart | ✅ passed |
+| `example_001` | Scheherazade New, ١٢٣ digits, sepia theme, zebra table, line chart, header + page number | ✅ passed |
+| `example_002` | Noto Naskh Arabic, 1 column | ❌ **rejected on purpose**: the font has no `( )` glyphs (fixing it is task P1.1) |
+| `example_003` | A5, 1 column, blue theme, horizontal bar chart, tatweel, English terms, **medium degradation**, 200 DPI | ✅ passed |
 
-1. **Take word ground truth from the browser, not from the PDF.** PyMuPDF's `get_text("words")` splits Arabic words at marks and digits: `ألفًا` → `أل` + `ًفا`, `و150` → `و` + `150`. The script measures every word in the DOM instead (`Range.getClientRects`), so each word's text is exactly the source string, in logical order, already linked to its block. The PDF is used only to **check** the result.
-2. **matplotlib ≥ 3.11 shapes Arabic by itself.** The guide's `arabic_reshaper` + `get_display` trick (step 4) is only for older matplotlib. On 3.11 it reverses the text again (`ددع ناكسلا`), and with fonts that have no presentation-form glyphs (Scheherazade New) it draws boxes. `ar()` in the script checks the version. The `chart_ok` check fails if matplotlib reports any missing glyph.
-3. **Check glyph coverage before trusting a font.** Noto Naskh Arabic has no `( ) % -`, so Chrome silently uses Times for them. `coverage_ok` tests every character of the page against the font, and `font_ok` tests the font names in the PDF.
-4. **Use static font files, not variable fonts.** Chromium embeds variable fonts (`NotoNaskhArabic[wght].ttf`) as Type3 fonts with no name, which breaks the font check and text extraction.
-5. **PDF text quality depends on the font.** Amiri and Scheherazade extract with character error 0. Noto Naskh renders perfectly but extracts badly. `pdf_text_ok` is therefore a warning and is not part of `passed`.
-6. **Keep a caption with its table or chart.** Without this, CSS columns put the chart in one column and its caption in the other. Blocks with the same `group` are wrapped in one `break-inside: avoid` box.
-7. **Detect overflow on the column container.** When the text is too long, multi-column layouts overflow **sideways** (extra columns), not downwards. Check `scrollWidth` as well as `scrollHeight`.
+Each folder has `page.png` (the image), `page.pdf`, `page.json` (the answer key), and `overlay.png` (blocks and words drawn on the page: **always look at this first**). Degraded pages also have `page_degraded.png` and `overlay_degraded.png`. Boxes are `[x0, y0, x1, y1]` in image pixels, with the origin at the top left.
+
+`page.json` contains `style` (every variable), `blocks` (type, box, text / table HTML + cells / chart data), `reading_order`, `words` (text, box, block id), `qa`, `validation` and, for degraded pages, `degraded` (operations + moved boxes).
+
+## The validator
+
+Every page is checked automatically (`page.json → validation`). A page is kept only if all of these pass:
+
+| Check | Catches |
+|---|---|
+| `text_ok` | Answer-key words ≠ source text, or characters the font can't draw |
+| `font_ok` | The browser silently used another font |
+| `box_ok` | Word boxes outside their block or the page |
+| `table_ok` / `chart_ok` | Table cells not printed / chart drawn with missing glyphs (empty boxes) |
+| `color_ok` | Text too low-contrast to read (WCAG) |
+| `one_page` / `no_overflow` | Content cut off. The generator first trims paragraphs, then the chart |
+| `qa_ok` | A QA answer that is not on the page |
+
+`pdf_text_ok` is only a warning: some fonts render perfectly but extract badly from the PDF.
+
+## Lessons learned (read before changing things)
+
+1. **Word ground truth comes from the browser, not from the PDF.** PDF text extraction splits Arabic words at marks and digits (`ألفًا` → `أل` + `ًفا`). We measure each word in the DOM (`Range.getClientRects`), so its text is exactly the source string, in logical order, linked to its block.
+2. **matplotlib ≥ 3.11 shapes Arabic itself.** The old `arabic_reshaper` + `get_display` trick reverses the text again on 3.11 and shows empty boxes with fonts that lack presentation forms. `ar()` checks the version.
+3. **Check glyph coverage before trusting a font.** Noto Naskh Arabic has no `( ) % -`, so Chrome silently uses Times.
+4. **Use static font files.** Chromium embeds variable fonts as unnamed Type3 fonts.
+5. **Keep captions with their table or chart, and headings with the next block.** Otherwise CSS columns separate them.
+6. **Multi-column overflow goes sideways** (extra columns). Check `scrollWidth`, not only `scrollHeight`.
+7. **If pixels move, boxes move.** Rotation and perspective must transform every box. Check `overlay_degraded.png`.
+8. **In the HF Wikipedia dump**, section titles are short lines ending with a space, and list items start with a space.
+
+## License
+
+Code: to be decided by the team lead. Fonts: SIL OFL (see `fonts/`). Generated text from Wikipedia is CC BY-SA 4.0, so keep the article URL in every `page.json`.
